@@ -43,14 +43,16 @@ The project has grown beyond a basic tariff display. It now combines tariff prof
 
 ## Prototype hardware status
 
-The currently tested physical setup is:
+The current hardware work has been extended to **up to four relay channels**. The project is designed so additional relay channels/appliances can be added as the hardware setup is expanded.
 
-- ESP8266 NodeMCU
-- One-channel relay module
-- LED as a low-voltage demonstration load
-- Wi-Fi and NTP-based time synchronization
+**Testing status:** So far, the **bulb is the only load physically tried/tested**. The other relay channels are part of the expanded setup, but this README does not claim that other appliances or loads have been tested.
 
-The physical proof of concept is a **single-relay setup**. The application contains multiple logical appliance/channel entries, but that does not mean a multi-relay physical board has been built or tested. The older ESP32 firmware from an earlier project version is intentionally not included because it does not match the current ESP8266 hardware. The verified ESP8266 firmware will be added separately when its final tested source is ready.
+- Controller: ESP8266 NodeMCU
+- Relay setup: up to four relay channels
+- Tested load: bulb only
+- Network/time: Wi-Fi with NTP-based time synchronization
+
+The software's logical appliance list and the physical relay/load testing status are separate: a channel appearing in the dashboard does not by itself mean that a corresponding appliance has been physically connected and validated. The older ESP32 firmware from an earlier project version is intentionally not included because it does not match the current ESP8266 hardware. The final tested ESP8266 firmware will be added separately when it is ready.
 
 ## Technology stack
 
@@ -119,7 +121,7 @@ Device routes that require authentication expect the `X-Device-Token` header.
 
 ## Safety and project limitations
 
-- Start with the LED/low-voltage test load. Do not connect household mains wiring as a student DIY experiment; use qualified supervision and properly rated isolation/protection.
+- Start with a low-voltage test load. Do not connect household mains wiring as a student DIY experiment; use qualified supervision and properly rated isolation/protection.
 - Estimated kWh, cost, and savings are software calculations based on configured appliance power, schedule duration, and tariff data. They are not measured energy readings.
 - The prototype does not include a certified smart meter, utility billing integration, or cloud hosting.
 - Keep the Flask development server and device API on a trusted private network.
