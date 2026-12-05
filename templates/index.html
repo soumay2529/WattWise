@@ -1,0 +1,1999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WattWise 3.0 | Smart Energy Command Center</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg-deep:#04070d;
+  --bg-midnight:#070d19;
+  --panel:#0c1424;
+  --panel-elevated:#111c32;
+  --line:#1d2d4a;
+  --line-soft:#152238;
+
+  --text:#f3f7ff;
+  --muted:#8fa2c2;
+  --dim:#5e7294;
+
+  --accent:#00e5ff;
+  --battery:#00e5ff;
+  --generation:#facc15;
+  --consumption:#3b82f6;
+  --grid:#22c55e;
+  --automation:#a855f7;
+  --critical:#ef4444;
+
+  --font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100vh;background:var(--bg-deep);color:var(--text);font-family:var(--font);overflow-x:hidden}
+body{
+  background:
+    radial-gradient(circle at 12% 92%, rgba(0, 229, 255, 0.09), transparent 32%),
+    radial-gradient(circle at 86% 6%, rgba(59, 130, 246, 0.11), transparent 36%),
+    radial-gradient(circle at 65% 25%, rgba(168, 85, 247, 0.05), transparent 30%),
+    linear-gradient(180deg, #050912 0%, var(--bg-deep) 100%);
+}
+button,input,select{font:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.app-shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+
+/* Sidebar */
+.sidebar{
+  background:linear-gradient(180deg, #070d1a 0%, #050912 65%, #061221 100%);
+  border-right:1px solid var(--line-soft);
+  padding:20px 14px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  position:sticky;top:0;height:100vh;
+}
+.brand-box{display:flex;align-items:center;gap:11px;padding:4px 8px 18px;border-bottom:1px solid var(--line-soft)}
+.brand-mark{
+  width:38px;height:38px;border-radius:11px;
+  background:linear-gradient(135deg, rgba(250,204,21,.22), rgba(0,229,255,.16));
+  border:1px solid rgba(250,204,21,.45);
+  display:grid;place-items:center;font-size:20px;color:var(--generation);
+  box-shadow:0 0 22px rgba(250,204,21,.16);
+}
+.brand-title{font-size:19px;font-weight:800;letter-spacing:-.5px;line-height:1.1}
+.brand-title span{color:var(--accent)}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.4px;margin-top:2px}
+
+.nav-list{display:flex;flex-direction:column;gap:4px;margin-top:14px}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:11px;padding:10px 12px;
+  border-radius:10px;border:1px solid transparent;background:transparent;
+  color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;text-align:left;
+  transition:.15s ease;
+}
+.nav-btn:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.nav-btn.active{
+  color:var(--text);
+  background:linear-gradient(90deg, rgba(0,229,255,.16), rgba(59,130,246,.05));
+  border-color:rgba(0,229,255,.32);
+  box-shadow:inset 3px 0 0 var(--accent);
+}
+.nav-ico{width:18px;text-align:center;font-size:14px;color:inherit}
+
+.sidebar-footer{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.sys-health-box{
+  padding:11px 12px;border-radius:12px;
+  background:rgba(13, 25, 43, .85);border:1px solid rgba(34, 197, 94, .25);
+}
+.sys-health-head{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--grid)}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--grid);box-shadow:0 0 10px var(--grid);flex:none}
+.sys-health-sub{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.35}
+.version-tag{font-size:10px;color:var(--dim);padding:0 4px}
+
+/* Main Content */
+.main-col{padding:18px 24px 36px;max-width:1440px;width:100%;margin:0 auto}
+
+/* Topbar */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding-bottom:14px;border-bottom:1px solid var(--line-soft);
+}
+.greet-row{display:flex;align-items:center;gap:12px}
+.wave-badge{
+  width:38px;height:38px;border-radius:11px;
+  background:rgba(0,229,255,.1);border:1px solid rgba(0,229,255,.28);
+  display:grid;place-items:center;color:var(--accent);font-size:17px;
+}
+.greet-title{font-size:21px;font-weight:800;letter-spacing:-.4px;margin:0}
+.greet-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+.top-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-device{
+  display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border-radius:999px;
+  font-size:12px;font-weight:700;border:1px solid rgba(34,197,94,.35);
+  background:rgba(34,197,94,.1);color:var(--grid);
+}
+.pill-device.offline{
+  border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.12);color:var(--critical);
+}
+.pill-device.offline .dot{background:var(--critical);box-shadow:0 0 8px var(--critical)}
+.pill-device .dot{width:7px;height:7px;border-radius:50%;background:var(--grid);box-shadow:0 0 8px var(--grid)}
+
+.top-select{
+  background:var(--panel);color:var(--text);border:1px solid var(--line);
+  border-radius:999px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;outline:none;
+}
+.top-select:focus{border-color:var(--accent)}
+
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);display:grid;place-items:center;
+  cursor:pointer;font-size:14px;
+}
+.icon-btn:hover{border-color:var(--accent)}
+.avatar-chip{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg, rgba(0,229,255,.25), rgba(168,85,247,.25));
+  border:1px solid rgba(0,229,255,.4);display:grid;place-items:center;
+  font-weight:800;font-size:13px;color:var(--text);
+}
+
+/* Accelerated Demo Mode Banner */
+.demo-bar{
+  margin-top:14px;
+  background:linear-gradient(90deg, rgba(16,28,50,.95), rgba(19,17,44,.95));
+  border:1px solid rgba(168,85,247,.38);
+  border-radius:14px;
+  padding:11px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  box-shadow:0 10px 28px rgba(0,0,0,.35);
+}
+.demo-bar.is-live-demo{
+  border-color:rgba(0,229,255,.55);
+  box-shadow:0 0 24px rgba(0,229,255,.14);
+}
+.demo-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mode-switch{
+  display:inline-flex;background:#060c18;padding:3px;border-radius:10px;border:1px solid var(--line);
+}
+.mode-switch-btn{
+  border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:800;
+  padding:6px 11px;border-radius:7px;cursor:pointer;letter-spacing:.3px;
+}
+.mode-switch-btn.active{
+  background:linear-gradient(90deg, var(--accent), #38bdf8);
+  color:#04101c;
+}
+.mode-switch-btn.demo-active{
+  background:linear-gradient(90deg, #a855f7, #00e5ff);
+  color:#04101c;
+}
+.demo-clock-readout{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.demo-time-big{font-size:20px;font-weight:800;letter-spacing:-.5px;color:var(--accent)}
+.demo-time-meta{font-size:11px;color:var(--muted)}
+.demo-progress-wrap{flex:1;min-width:180px;max-width:340px}
+.demo-prog-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.demo-prog-track{height:7px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.demo-prog-fill{
+  height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg, var(--grid), var(--accent), var(--generation), var(--critical));
+  transition:width .35s ease;
+}
+.demo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn-demo-start{
+  padding:7px 13px;border-radius:9px;border:0;
+  background:linear-gradient(90deg, var(--grid), #10b981);
+  color:#03140b;font-size:11px;font-weight:800;cursor:pointer;letter-spacing:.3px;
+}
+.btn-demo-start:hover{filter:brightness(1.08)}
+.btn-demo-stop{
+  padding:7px 12px;border-radius:9px;border:1px solid rgba(239,68,68,.45);
+  background:rgba(239,68,68,.14);color:var(--critical);font-size:11px;font-weight:800;cursor:pointer;
+}
+
+/* Views */
+.view-section{display:none;margin-top:16px}
+.view-section.active{display:block}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.section-head h2{margin:0;font-size:16px;font-weight:700}
+.section-head .meta{font-size:12px;color:var(--muted)}
+
+.panel{
+  background:linear-gradient(160deg, rgba(16,28,50,.92), rgba(9,16,30,.96));
+  border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+  box-shadow:0 14px 34px rgba(0,0,0,.38);min-width:0;
+}
+.panel-title-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.panel-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;margin:0}
+.panel-sub{font-size:11px;color:var(--muted)}
+
+/* 5-Card Top Gauge Grid */
+.gauge-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.gauge-card{
+  background:linear-gradient(165deg, rgba(17,30,54,.92), rgba(8,14,26,.96));
+  border:1px solid var(--line);border-radius:15px;padding:14px 14px 12px;
+  display:flex;flex-direction:column;justify-content:space-between;min-width:0;
+  transition:border-color .15s ease, transform .15s ease;
+}
+.gauge-card:hover{border-color:rgba(0,229,255,.35);transform:translateY(-1px)}
+.g-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;color:var(--text)}
+.g-top-left{display:flex;align-items:center;gap:7px;min-width:0}
+.g-top-left span.label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info-dot{font-size:11px;color:var(--dim)}
+
+.gauge-canvas-wrap{position:relative;width:100%;height:112px;display:grid;place-items:center;margin:4px 0}
+.gauge-canvas-wrap svg{width:168px;height:108px;overflow:visible}
+.gauge-center{position:absolute;bottom:8px;left:0;right:0;text-align:center;pointer-events:none}
+.gauge-val{font-size:21px;font-weight:800;letter-spacing:-.5px;line-height:1.1;font-variant-numeric:tabular-nums}
+.gauge-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+
+.g-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:11px;padding-top:8px;border-top:1px solid rgba(255,255,255,.05);
+}
+.trend-pos{color:var(--grid);font-weight:600}
+.trend-warn{color:var(--automation);font-weight:600}
+.trend-crit{color:var(--critical);font-weight:600}
+.foot-right{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:95px}
+
+/* Middle Grid */
+.mid-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:14px;margin-top:14px}
+.right-stack{display:flex;flex-direction:column;gap:14px}
+
+.range-pills{display:inline-flex;gap:4px;background:#070d19;padding:3px;border-radius:9px;border:1px solid var(--line-soft)}
+.range-btn{
+  border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700;
+  padding:4px 9px;border-radius:6px;cursor:pointer;
+}
+.range-btn.active{background:var(--consumption);color:#fff}
+
+.legend-strip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-bottom:8px}
+.leg-item{display:inline-flex;align-items:center;gap:6px}
+.leg-swatch{width:10px;height:3px;border-radius:2px}
+
+.chart-box{position:relative;width:100%;height:235px;background:rgba(5,10,20,.62);border-radius:12px;border:1px solid var(--line-soft);padding:8px}
+.chart-box svg{width:100%;height:100%;display:block;cursor:crosshair}
+.chart-tooltip{
+  position:absolute;top:14px;right:16px;
+  background:rgba(10,18,34,.96);border:1px solid rgba(0,229,255,.38);
+  border-radius:10px;padding:8px 11px;font-size:11px;pointer-events:none;
+  box-shadow:0 8px 24px rgba(0,0,0,.55);min-width:148px;
+}
+.tt-time{font-weight:800;color:var(--accent);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.tt-row{display:flex;justify-content:space-between;gap:12px;margin:2px 0;font-variant-numeric:tabular-nums}
+
+.seg-bar{display:grid;grid-template-columns:repeat(44,1fr);gap:2px;height:22px;margin:8px 0 10px}
+.seg-cell{border-radius:2px;background:rgba(255,255,255,.07)}
+.seg-labels{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-bottom:2px}
+.cap-metrics{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;
+  padding-top:10px;border-top:1px solid var(--line-soft);
+}
+.cap-m-val{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.cap-m-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+
+.calc-box{
+  background:rgba(6,12,24,.72);border:1px solid var(--line-soft);
+  border-radius:12px;padding:11px 12px;margin-top:8px;
+}
+.calc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.calc-stat{background:rgba(15,26,46,.75);border:1px solid rgba(255,255,255,.05);border-radius:9px;padding:8px 9px}
+.calc-stat .k{font-size:10px;color:var(--muted)}
+.calc-stat .v{font-size:13px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+
+.impulse-strip{margin-top:14px}
+.impulse-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:10px}
+.impulse-card{
+  background:linear-gradient(155deg, rgba(16,27,48,.92), rgba(8,14,26,.95));
+  border:1px solid var(--line);border-radius:13px;padding:12px 13px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0;
+}
+.imp-top{display:flex;align-items:flex-start;gap:9px}
+.imp-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;flex:none}
+.imp-title{font-size:12px;font-weight:700;color:var(--text)}
+.imp-desc{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.35}
+.imp-bot{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--dim)}
+.badge-pill{padding:2px 8px;border-radius:999px;font-weight:700;font-size:10px;border:1px solid transparent}
+.badge-rel{color:var(--automation);background:rgba(168,85,247,.14);border-color:rgba(168,85,247,.35)}
+.badge-info{color:var(--accent);background:rgba(0,229,255,.12);border-color:rgba(0,229,255,.3)}
+.badge-crit{color:var(--critical);background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.35)}
+.badge-good{color:var(--grid);background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.32)}
+
+/* Appliance Visual Selector & Stage */
+.app-picker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.app-pick-card{
+  background:rgba(6,12,24,.78);border:1px solid var(--line);border-radius:12px;
+  padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;
+  cursor:pointer;color:var(--muted);transition:.15s ease;text-align:center;
+}
+.app-pick-card:hover{border-color:rgba(0,229,255,.45);color:var(--text)}
+.app-pick-card.selected{
+  border-color:var(--accent);
+  background:linear-gradient(160deg, rgba(0,229,255,.15), rgba(15,26,46,.92));
+  color:var(--text);box-shadow:0 0 16px rgba(0,229,255,.14);
+}
+.app-pick-name{font-size:11px;font-weight:800}
+.app-pick-meta{font-size:10px;color:var(--dim)}
+
+.stage-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.app-stage-card{
+  background:linear-gradient(165deg, rgba(16,28,50,.92), rgba(7,13,25,.97));
+  border:1px solid var(--line);border-radius:14px;padding:12px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;
+  transition:border-color .2s ease, box-shadow .2s ease, opacity .2s ease;
+}
+.app-stage-card.is-running{
+  border-color:rgba(34,197,94,.55);
+  box-shadow:0 0 22px rgba(34,197,94,.14);
+}
+.app-stage-card.is-idle{opacity:.78}
+.stage-svg-box{
+  width:88px;height:78px;border-radius:12px;
+  background:rgba(4,9,18,.75);border:1px solid var(--line-soft);
+  display:grid;place-items:center;overflow:hidden;
+}
+.stage-title{font-size:12px;font-weight:800}
+.stage-sub{font-size:10px;color:var(--muted)}
+.ch-mini-actions{display:flex;gap:6px;margin-top:2px;flex-wrap:wrap;justify-content:center}
+
+@keyframes spinBlade { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes bulbPulse { 0%,100%{opacity:.45;transform:scale(.95)} 50%{opacity:1;transform:scale(1.06)} }
+@keyframes waveFlow { 0%{transform:translateX(-4px);opacity:.45} 50%{transform:translateX(2px);opacity:1} 100%{transform:translateX(-4px);opacity:.45} }
+.anim-spin{transform-box:fill-box;transform-origin:center;animation:spinBlade 1.1s linear infinite}
+.anim-spin-slow{transform-box:fill-box;transform-origin:center;animation:spinBlade 2.2s linear infinite}
+.anim-glow{transform-box:fill-box;transform-origin:center;animation:bulbPulse 1.6s ease-in-out infinite}
+.anim-air{animation:waveFlow 1.4s ease-in-out infinite}
+
+/* Sub-views */
+.two-col{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);gap:14px}
+.three-col{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field-group{margin-bottom:10px}
+.field-group label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.field-group input,.field-group select{
+  width:100%;padding:9px 11px;border-radius:9px;
+  background:#070d19;border:1px solid var(--line);color:var(--text);font-size:12px;outline:none;
+}
+.field-group input:focus,.field-group select:focus{border-color:var(--accent)}
+
+.check-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin-bottom:10px}
+.check-row input{width:auto;margin:0}
+
+.btn-primary{
+  width:100%;padding:10px 14px;border-radius:10px;border:0;
+  background:linear-gradient(90deg, var(--accent), #38bdf8);
+  color:#04101c;font-size:12px;font-weight:800;letter-spacing:.4px;cursor:pointer;
+}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-primary:disabled{opacity:.55;cursor:wait}
+
+.btn-ghost{
+  padding:6px 10px;border-radius:8px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);color:var(--text);font-size:11px;font-weight:700;cursor:pointer;
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-del{border-color:rgba(239,68,68,.35);color:var(--critical);padding:3px 8px;font-size:10px}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);padding:8px 8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;font-size:12px;border-bottom:1px solid rgba(255,255,255,.04)}
+tr:last-child td{border-bottom:0}
+.rate-txt{font-weight:800;color:var(--generation);font-variant-numeric:tabular-nums}
+.ver-chip{font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(34,197,94,.14);color:var(--grid);border:1px solid rgba(34,197,94,.3)}
+
+.sched-item{
+  background:rgba(6,12,24,.75);border:1px solid var(--line-soft);
+  border-radius:11px;padding:11px 12px;margin-bottom:8px;
+}
+.sched-item:last-child{margin-bottom:0}
+.sched-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sched-name{font-size:13px;font-weight:700}
+.sched-win{font-size:11px;color:var(--accent);margin-top:4px;font-variant-numeric:tabular-nums}
+.sched-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
+.sched-meta strong{color:var(--text)}
+
+.status-msg{font-size:12px;line-height:1.5;margin-top:10px;white-space:pre-wrap;color:var(--grid)}
+.status-msg.err{color:var(--critical)}
+.notice-box{
+  margin-top:12px;padding:10px 12px;border-radius:10px;
+  background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.25);
+  font-size:11px;color:var(--muted);line-height:1.5;
+}
+.code-block{
+  background:#050a14;border:1px solid var(--line-soft);border-radius:10px;
+  padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:11px;color:#b8d0f5;overflow-x:auto;white-space:pre;line-height:1.45;
+}
+
+@media(max-width:1200px){
+  .gauge-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .impulse-grid,.app-picker-grid,.stage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mid-grid,.two-col,.three-col{grid-template-columns:1fr}
+}
+@media(max-width:860px){
+  .app-shell{grid-template-columns:1fr}
+  .sidebar{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px;padding:12px}
+  .brand-box{border-bottom:0;padding:0}
+  .nav-list{flex-direction:row;flex-wrap:wrap;margin-top:0}
+  .nav-btn{width:auto;padding:7px 10px;font-size:12px}
+  .sidebar-footer{display:none}
+  .gauge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .main-col{padding:14px 12px 28px}
+  .gauge-grid,.impulse-grid,.app-picker-grid,.stage-grid,.form-row-2,.calc-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div>
+      <div class="brand-box">
+        <div class="brand-mark">⚡</div>
+        <div>
+          <div class="brand-title">Watt<span>Wise</span></div>
+          <div class="brand-sub">Smart Energy. Smarter You.</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary Navigation">
+        <button class="nav-btn active" data-view="home" onclick="switchView('home')"><span class="nav-ico">⌂</span><span>Home</span></button>
+        <button class="nav-btn" data-view="analytics" onclick="switchView('analytics')"><span class="nav-ico">▮</span><span>Analytics</span></button>
+        <button class="nav-btn" data-view="scheduler" onclick="switchView('scheduler')"><span class="nav-ico">◷</span><span>Scheduler &amp; Tariff</span></button>
+        <button class="nav-btn" data-view="devices" onclick="switchView('devices')"><span class="nav-ico">⏻</span><span>Devices</span></button>
+        <button class="nav-btn" data-view="settings" onclick="switchView('settings')"><span class="nav-ico">⚙</span><span>Settings</span></button>
+        <button class="nav-btn" data-view="logs" onclick="switchView('logs')"><span class="nav-ico">☰</span><span>Logs &amp; About</span></button>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sys-health-box" id="sidebarHealth">
+        <div class="sys-health-head"><span class="pulse-dot" id="healthDot"></span><span id="healthTitle">System Online</span></div>
+        <div class="sys-health-sub" id="healthSub">All Systems Normal · Syncing 1s</div>
+      </div>
+      <div class="version-tag" id="clockSide">--:--:-- · --</div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <div class="greet-row">
+        <div class="wave-badge">〰</div>
+        <div>
+          <h1 class="greet-title" id="greetingTitle">Good Afternoon!</h1>
+          <div class="greet-sub" id="greetingSub">Multi-channel relays, ToD tariff slots, live schedules &amp; estimated savings.</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="pill-device" id="topDevicePill">
+          <span class="dot"></span>
+          <span id="topDeviceText">Controller Checking</span>
+        </div>
+
+        <select class="top-select" id="topCitySelect" aria-label="Select City" onchange="onTopCityChange()"></select>
+        <select class="top-select" id="topSupplierSelect" aria-label="Select Supplier" onchange="onTopSupplierChange()"></select>
+
+        <button class="icon-btn" title="Jump to Tariff & Scheduler" onclick="switchView('scheduler')">₹</button>
+        <div class="avatar-chip" id="avatarChip">W</div>
+      </div>
+    </header>
+
+    <!-- ACCELERATED DEMO CLOCK BAR (60x: 24h -> 24m) -->
+    <section class="demo-bar" id="demoClockBar" aria-label="Accelerated Demo Clock">
+      <div class="demo-left">
+        <div class="mode-switch">
+          <button type="button" class="mode-switch-btn active" id="btnRealMode" onclick="setClockMode('real')">REAL TIME</button>
+          <button type="button" class="mode-switch-btn" id="btnDemoMode" onclick="setClockMode('demo')">60× DEMO MODE</button>
+        </div>
+
+        <div class="demo-clock-readout">
+          <span class="demo-time-big" id="simClockDisplay">--:--</span>
+          <span class="demo-time-meta" id="simClockSub">Real-time clock active (1×)</span>
+        </div>
+      </div>
+
+      <div class="demo-progress-wrap" id="demoProgressWrap" style="display:none">
+        <div class="demo-prog-labels">
+          <span>00:00 (0m)</span>
+          <span id="demoElapsedLabel">0.0 / 24.0 min</span>
+          <span>24:00 (24m)</span>
+        </div>
+        <div class="demo-prog-track">
+          <div class="demo-prog-fill" id="demoProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="demo-actions" id="demoActionsWrap" style="display:none">
+        <button type="button" class="btn-demo-start" id="btnStartDemo" onclick="controlDemoClock('start')">▶ START DEMO (00:00)</button>
+        <button type="button" class="btn-demo-stop" id="btnStopDemo" onclick="controlDemoClock('stop')">■ STOP</button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: HOME -->
+    <section class="view-section active" id="view-home">
+      <div class="gauge-grid">
+        <article class="gauge-card">
+          <div class="g-top">
+            <div class="g-top-left"><span style="color:var(--automation)">⚡</span><span class="label">Active ToD Rate</span></div>
+            <span class="info-dot">ⓘ</span>
+          </div>
+          <div class="gauge-canvas-wrap">
+            <svg viewBox="0 0 170 105" id="gaugeSvg1"></svg>
+            <div class="gauge-center">
+              <div class="gauge-val" id="g1Val" style="color:var(--automation)">₹--</div>
+              <div class="gauge-lbl" id="g1Lbl">Per kWh</div>
+            </div>
+          </div>
+          <div class="g-foot">
+            <span class="trend-pos" id="g1FootL">Live Slot</span>
+            <span class="foot-right" id="g1FootR">Band</span>
+          </div>
+        </article>
+
+        <article class="gauge-card">
+          <div class="g-top">
+            <div class="g-top-left"><span style="color:var(--generation)">₹</span><span class="label">Est. Savings</span></div>
+            <span class="info-dot">ⓘ</span>
+          </div>
+          <div class="gauge-canvas-wrap">
+            <svg viewBox="0 0 170 105" id="gaugeSvg2"></svg>
+            <div class="gauge-center">
+              <div class="gauge-val" id="g2Val" style="color:var(--generation)">₹0.00</div>
+              <div class="gauge-lbl">Cheapest vs Peak</div>
+            </div>
+          </div>
+          <div class="g-foot">
+            <span class="trend-pos" id="g2FootL">Off-Peak Shift</span>
+            <span class="foot-right" id="g2FootR">0 schedules</span>
+          </div>
+        </article>
+
+        <article class="gauge-card">
+          <div class="g-top">
+            <div class="g-top-left"><span style="color:var(--consumption)">⌂</span><span class="label">Scheduled Load</span></div>
+            <span class="info-dot">ⓘ</span>
+          </div>
+          <div class="gauge-canvas-wrap">
+            <svg viewBox="0 0 170 105" id="gaugeSvg3"></svg>
+            <div class="gauge-center">
+              <div class="gauge-val" id="g3Val" style="color:var(--consumption)">0.00 kWh</div>
+              <div class="gauge-lbl" id="g3Lbl">Planned Energy</div>
+            </div>
+          </div>
+          <div class="g-foot">
+            <span style="color:var(--consumption);font-weight:600" id="g3FootL">Next: None</span>
+            <span class="foot-right" id="g3FootR">Cost: ₹0.00</span>
+          </div>
+        </article>
+
+        <article class="gauge-card">
+          <div class="g-top">
+            <div class="g-top-left"><span style="color:var(--battery)">◷</span><span class="label">Best Slot Rate</span></div>
+            <span class="info-dot">ⓘ</span>
+          </div>
+          <div class="gauge-canvas-wrap">
+            <svg viewBox="0 0 170 105" id="gaugeSvg4"></svg>
+            <div class="gauge-center">
+              <div class="gauge-val" id="g4Val" style="color:var(--battery)">₹--</div>
+              <div class="gauge-lbl" id="g4Lbl">Lowest Tariff</div>
+            </div>
+          </div>
+          <div class="g-foot">
+            <span style="color:var(--battery);font-weight:600" id="g4FootL">Optimal Window</span>
+            <span class="foot-right" id="g4FootR">15m steps</span>
+          </div>
+        </article>
+
+        <article class="gauge-card">
+          <div class="g-top">
+            <div class="g-top-left"><span style="color:var(--grid)">⏻</span><span class="label">Relay Output</span></div>
+            <span class="info-dot">ⓘ</span>
+          </div>
+          <div class="gauge-canvas-wrap">
+            <svg viewBox="0 0 170 105" id="gaugeSvg5"></svg>
+            <div class="gauge-center">
+              <div class="gauge-val" id="g5Val" style="color:var(--grid)">OFF</div>
+              <div class="gauge-lbl" id="g5Lbl">Disconnected</div>
+            </div>
+          </div>
+          <div class="g-foot">
+            <span class="trend-pos" id="g5FootL">● Idle</span>
+            <span class="foot-right" id="g5FootR">No ping</span>
+          </div>
+        </article>
+      </div>
+
+      <div class="mid-grid">
+        <section class="panel">
+          <div class="panel-title-row">
+            <h3 class="panel-title"><span style="color:var(--generation)">⚡</span><span>24h ToD Tariff Curve &amp; Combined Multi-Channel Load</span></h3>
+            <div class="range-pills" id="rangePills">
+              <button class="range-btn active" data-range="24h" onclick="setHorizon('24h')">24h</button>
+              <button class="range-btn" data-range="7d" onclick="setHorizon('7d')">7d Est.</button>
+              <button class="range-btn" data-range="30d" onclick="setHorizon('30d')">30d Est.</button>
+            </div>
+          </div>
+
+          <div class="legend-strip">
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--generation)"></span>ToD Rate (₹/kWh)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--consumption)"></span>Combined Scheduled Load (kW)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--grid)"></span>Rebate / Off-Peak</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--critical)"></span>Peak Surcharge</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--accent)"></span>Current Clock Cursor</span>
+          </div>
+
+          <div class="chart-box" id="flowChartBox">
+            <svg viewBox="0 0 680 220" id="flowSvg" preserveAspectRatio="none"></svg>
+            <div class="chart-tooltip" id="flowTooltip">
+              <div class="tt-time" id="ttTime">Hover chart</div>
+              <div class="tt-row"><span style="color:var(--generation)">● Rate</span><strong id="ttRate">₹--/kWh</strong></div>
+              <div class="tt-row"><span style="color:var(--consumption)">● Sched Load</span><strong id="ttLoad">0.00 kW</strong></div>
+              <div class="tt-row"><span style="color:var(--accent)">● Window</span><strong id="ttSlot">--</strong></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="right-stack">
+          <section class="panel">
+            <div class="panel-title-row">
+              <h3 class="panel-title"><span style="color:var(--grid)">₹</span><span>ToD Savings Calculator</span></h3>
+              <span class="panel-sub" id="calcHorizonBadge">Planned Queue</span>
+            </div>
+
+            <div class="form-row-2" style="margin-bottom:6px">
+              <div class="field-group" style="margin-bottom:4px">
+                <label for="calcPowerW">Power (W)</label>
+                <input id="calcPowerW" type="number" value="1000" min="10" max="5000" oninput="updateLiveCalculator()">
+              </div>
+              <div class="field-group" style="margin-bottom:4px">
+                <label for="calcHours" id="calcDurationLabel">Runtime (hrs)</label>
+                <input id="calcHours" type="number" value="2" min="0.25" max="12" step="0.25" oninput="updateLiveCalculator()">
+              </div>
+            </div>
+
+            <div class="calc-box">
+              <div class="panel-sub">Single-cycle comparison for selected supplier:</div>
+              <div class="calc-grid">
+                <div class="calc-stat">
+                  <div class="k">Cheapest Slot</div>
+                  <div class="v" id="calcMinCost" style="color:var(--grid)">₹0.00</div>
+                </div>
+                <div class="calc-stat">
+                  <div class="k">Peak Slot</div>
+                  <div class="v" id="calcMaxCost" style="color:var(--critical)">₹0.00</div>
+                </div>
+                <div class="calc-stat">
+                  <div class="k">Saved / Run</div>
+                  <div class="v" id="calcSaved" style="color:var(--generation)">₹0.00</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="seg-labels" style="margin-top:10px"><span>Actual DB Schedules Savings</span><span id="dbSavingsRatio">0%</span></div>
+            <div class="seg-bar" id="savSegBar"></div>
+            <div class="cap-metrics">
+              <div><div class="cap-m-val" id="dbPlanCost">₹0.00</div><div class="cap-m-lbl">Planned Cost</div></div>
+              <div><div class="cap-m-val" id="dbPeakCost">₹0.00</div><div class="cap-m-lbl">Peak Equiv.</div></div>
+              <div><div class="cap-m-val" id="dbSavedVal" style="color:var(--grid)">₹0.00</div><div class="cap-m-lbl">Est. Saved</div></div>
+              <div><div class="cap-m-val" id="dbPlanCount">0</div><div class="cap-m-lbl">Schedules</div></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section class="panel impulse-strip">
+        <div class="panel-title-row">
+          <h3 class="panel-title"><span style="color:var(--accent)">✦</span><span>Live Multi-Channel Appliance Stage (Simultaneous Loads Supported)</span></h3>
+          <span class="panel-sub" id="stageSummaryText">Active schedules animate automatically</span>
+        </div>
+        <div class="stage-grid" id="homeApplianceStage"></div>
+      </section>
+
+      <section class="panel impulse-strip">
+        <div class="panel-title-row">
+          <h3 class="panel-title"><span style="color:var(--generation)">★</span><span>Live Tariff &amp; Schedule Insights</span></h3>
+          <button class="btn-ghost" onclick="switchView('scheduler')">Schedule Appliance →</button>
+        </div>
+        <div class="impulse-grid" id="impulseGrid"></div>
+      </section>
+    </section>
+
+    <!-- VIEW 2: ANALYTICS -->
+    <section class="view-section" id="view-analytics">
+      <div class="section-head">
+        <h2>Schedules &amp; Estimated Savings</h2>
+        <span class="meta" id="analyticsMeta">Overlapping channels allowed</span>
+      </div>
+      <div class="three-col">
+        <section class="panel">
+          <div class="panel-title-row"><h3 class="panel-title" style="color:var(--grid)">● Currently Running</h3><span class="panel-sub">Active windows</span></div>
+          <div id="activeSchedulesBox"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title-row"><h3 class="panel-title" style="color:var(--accent)">◷ Planned Queue</h3><span class="panel-sub">Click ✕ to cancel</span></div>
+          <div id="plannedSchedulesBox"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-title-row"><h3 class="panel-title" style="color:var(--automation)">✓ Completed History</h3><span class="panel-sub">Latest 10</span></div>
+          <div id="historyScheduleBox"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SCHEDULER & TARIFF -->
+    <section class="view-section" id="view-scheduler">
+      <div class="section-head">
+        <h2>Multi-City ToD Tariff &amp; Multi-Channel Scheduler</h2>
+        <span class="meta" id="schedRegionBadge">Loading tariff profile...</span>
+      </div>
+
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-title-row">
+            <h3 class="panel-title">SERC Time-of-Day Tariff Schedule</h3>
+            <span class="panel-sub" id="tariffBandLabel">Band: --</span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="citySelect">City / Region</label>
+              <select id="citySelect" onchange="onPanelCityChange()"></select>
+            </div>
+            <div class="field-group">
+              <label for="supplierSelect">Electricity Supplier (DISCOM)</label>
+              <select id="supplierSelect" onchange="onPanelSupplierChange()"></select>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="monthlyUnitsSelect">Monthly Consumption Scenario</label>
+            <select id="monthlyUnitsSelect" onchange="saveTariffSelection()">
+              <option value="275">251–300 units (Default planning scenario)</option>
+              <option value="325">301–350 units</option>
+              <option value="375">351–400 units</option>
+              <option value="450">401–500 units</option>
+              <option value="501">Above 500 units</option>
+            </select>
+          </div>
+
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr><th>Period</th><th>Window</th><th>Rate</th><th>Status</th></tr>
+              </thead>
+              <tbody id="tariffTableBody">
+                <tr><td colspan="4" class="panel-sub">Loading tariffs...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="notice-box" id="tariffRegulatoryNote">Loading regulatory notes...</div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title-row">
+            <h3 class="panel-title">Smart Appliance Scheduler</h3>
+            <span class="panel-sub" id="schedUnitBadge">Real-time hours</span>
+          </div>
+
+          <div class="field-group">
+            <label>Quick Appliance &amp; Relay Channel Selector</label>
+            <div class="app-picker-grid" id="appliancePickerGrid"></div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="appNameInput">Appliance Name</label>
+              <input id="appNameInput" type="text" value="Bulb" maxlength="60">
+            </div>
+            <div class="field-group">
+              <label for="channelSelect">Relay Channel (ESP8266 Pin)</label>
+              <select id="channelSelect"></select>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field-group">
+              <label for="powerInput">Power Rating (W)</label>
+              <input id="powerInput" type="number" value="100" min="1" max="5000" oninput="syncCalcFromScheduler()">
+            </div>
+            <div class="field-group">
+              <label for="durationInput" id="durationInputLabel">Runtime (hours)</label>
+              <input id="durationInput" type="number" value="1" min="0.25" max="12" step="0.25" oninput="syncCalcFromScheduler()">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="deadlineInput" id="deadlineInputLabel">Complete Within (hours)</label>
+            <input id="deadlineInput" type="number" value="12" min="1" max="48">
+          </div>
+
+          <label class="check-row">
+            <input id="preventOverlapCheck" type="checkbox">
+            <span>Avoid overlapping schedules on the <strong>same</strong> relay channel (other channels can run concurrently)</span>
+          </label>
+
+          <button class="btn-primary" id="createSchedBtn" onclick="submitSchedule()">FIND CHEAPEST SLOT →</button>
+          <div class="status-msg" id="scheduleStatusMsg" role="status"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 4: DEVICES -->
+    <section class="view-section" id="view-devices">
+      <div class="section-head">
+        <h2>Multi-Channel ESP8266 Relay Controller</h2>
+        <span class="meta">4 Relay Channels (D5, D6, D7, D1) · Per-channel overrides supported</span>
+      </div>
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-title-row"><h3 class="panel-title">Controller &amp; Channel Overrides</h3><span class="panel-sub" id="devLastSeen">Last seen: --</span></div>
+          <div class="sched-item">
+            <div class="sched-top">
+              <span class="sched-name" id="devOnlineStatus">Checking controller...</span>
+              <span class="badge-pill badge-info" id="devRelayBadge">RELAY: OFF</span>
+            </div>
+            <div class="sched-meta">
+              <span>Message: <strong id="devMsg">--</strong></span>
+              <span>Active Loads: <strong id="devActiveApp">None</strong></span>
+            </div>
+          </div>
+
+          <div class="sched-item" style="margin-top:12px">
+            <div class="sched-top">
+              <span class="sched-name">Global manual override (All Channels)</span>
+              <span class="badge-pill badge-info" id="manualModeBadge">AUTO</span>
+            </div>
+            <p class="panel-sub" style="margin:7px 0 10px;line-height:1.5">Force OFF overrides all relay channels immediately. Resume AUTO restores schedule control.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-ghost btn-del" id="forceOffBtn" onclick="setDeviceOverride('FORCE_OFF', 'ALL')" style="flex:1">⏻ FORCE OFF ALL</button>
+              <button class="btn-primary" id="resumeAutoBtn" onclick="setDeviceOverride('AUTO', 'ALL')" style="flex:1">RESUME AUTO ALL</button>
+            </div>
+            <div class="status-msg" id="manualOverrideMsg" role="status"></div>
+          </div>
+
+          <div class="sched-item" style="margin-top:12px">
+            <div class="sched-top">
+              <span class="sched-name">Configure Channel Pin / Wattage</span>
+              <span class="panel-sub">POST /api/channels</span>
+            </div>
+            <div class="form-row-2" style="margin-top:8px">
+              <div class="field-group" style="margin-bottom:4px">
+                <label for="cfgChKey">Channel</label>
+                <select id="cfgChKey"></select>
+              </div>
+              <div class="field-group" style="margin-bottom:4px">
+                <label for="cfgChPin">GPIO Pin (e.g. D5, D6, D7, D1)</label>
+                <input id="cfgChPin" type="text" value="D5" maxlength="10">
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="field-group" style="margin-bottom:4px">
+                <label for="cfgChLabel">Appliance Label</label>
+                <input id="cfgChLabel" type="text" value="Bulb" maxlength="40">
+              </div>
+              <div class="field-group" style="margin-bottom:4px">
+                <label for="cfgChPower">Rated Power (W)</label>
+                <input id="cfgChPower" type="number" value="100" min="1" max="5000">
+              </div>
+            </div>
+            <button class="btn-ghost" onclick="saveChannelConfig()">Save Channel Mapping</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title-row">
+            <h3 class="panel-title"><span style="color:var(--accent)">⚡</span><span>Virtual Multi-Channel ESP8266</span></h3>
+            <span class="panel-sub" id="simStateBadge">STOPPED</span>
+          </div>
+          <p class="panel-sub" style="margin-top:0;line-height:1.5">
+            Simulates a multi-channel ESP8266 polling every 3s. Multiple channels can turn <strong>ON</strong> simultaneously when their schedules overlap.
+          </p>
+          <div class="field-group">
+            <label for="simModeSelect">Simulator Mode</label>
+            <select id="simModeSelect" onchange="syncSimulatorTick()">
+              <option value="auto">Schedule Auto (Follows active multi-channel schedules)</option>
+              <option value="force_on">Force Relays ON (Test load)</option>
+              <option value="force_off">Force Relays OFF</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-primary" id="simToggleBtn" style="flex:1;min-width:150px" onclick="toggleVirtualEsp()">START VIRTUAL ESP8266</button>
+            <button class="btn-ghost" onclick="syncSimulatorTick()">Send 1 Ping Now</button>
+          </div>
+          <div class="status-msg" id="simStatusMsg"></div>
+          <div class="code-block" style="margin-top:10px">GET  /api/device/command  -> {"channels": {"bulb": ..., "fan": ...}}
+POST /api/device/heartbeat
+POST /api/device/override  -> {"mode": "FORCE_OFF", "channel_key": "fan"}</div>
+        </section>
+      </div>
+
+      <section class="panel impulse-strip">
+        <div class="panel-title-row">
+          <h3 class="panel-title"><span style="color:var(--generation)">✦</span><span>Multi-Channel Live Monitor &amp; Per-Channel Override</span></h3>
+          <span class="panel-sub">Shows each relay pin, live animation &amp; independent override</span>
+        </div>
+        <div class="stage-grid" id="deviceApplianceStage"></div>
+      </section>
+    </section>
+
+    <!-- VIEW 5: SETTINGS -->
+    <section class="view-section" id="view-settings">
+      <div class="section-head">
+        <h2>Preferences &amp; Queue Controls</h2>
+        <span class="meta">Keeps SQLite tariff profile &amp; channels intact</span>
+      </div>
+      <div class="two-col">
+        <section class="panel">
+          <div class="panel-title-row"><h3 class="panel-title">Greeting</h3><span class="panel-sub">Local browser storage</span></div>
+          <div class="field-group">
+            <label for="userNameInput">Display Name</label>
+            <input id="userNameInput" type="text" value="Soumay" maxlength="32" onchange="saveDisplayName()">
+          </div>
+          <div class="sched-meta">
+            <span>Database: <strong id="dbHealthText">Checking...</strong></span>
+            <span>Poll Rate: <strong>1000 ms</strong></span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title-row"><h3 class="panel-title" style="color:var(--critical)">Clear Schedule Queue</h3><span class="panel-sub">POST /api/demo/reset</span></div>
+          <p class="panel-sub" style="margin-top:0;line-height:1.5">Removes scheduled entries, resets the demo clock to 00:00, and resets channel overrides while keeping your tariff profile and channel pins.</p>
+          <button class="btn-ghost" style="border-color:rgba(239,68,68,.4);color:var(--critical)" onclick="resetDemoSchedules()">Reset Schedules</button>
+          <div class="status-msg" id="resetMsg"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- VIEW 6: LOGS & ABOUT -->
+    <section class="view-section" id="view-logs">
+      <div class="section-head">
+        <h2>System Notes &amp; Tariff Scope</h2>
+        <span class="meta">WattWise 3.0 · Multi-Channel + 60× Demo</span>
+      </div>
+      <div class="panel">
+        <div class="panel-title-row"><h3 class="panel-title">Multi-Channel &amp; Accelerated Demo Clock Rules</h3><span class="panel-sub">Prototype Demonstration Mode</span></div>
+        <div class="sched-meta" style="gap:10px 22px">
+          <span><strong style="color:var(--accent)">Multi-Channel:</strong> Bulb (D5), Fan (D6), AC (D7), Washer (D1) can overlap</span>
+          <span><strong style="color:var(--grid)">60× Speed:</strong> 1 real minute = 1 simulated hour (24h cycle in 24m)</span>
+          <span><strong style="color:var(--generation)">Demo Scheduling:</strong> Runtime &amp; deadline in demo minutes when Demo Mode is active</span>
+        </div>
+        <div class="notice-box" id="aboutTariffSummary">Loading active tariff details...</div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let PROVIDER_MAP = {};
+let ACTIVE_TARIFFS = [];
+let PLANNED_SCHEDULES = [];
+let ACTIVE_SCHEDULES = [];
+let CHANNELS_LIST = [];
+let CURRENT_HORIZON = '24h';
+let DISPLAY_NAME = localStorage.getItem('wattwise_user_name') || 'Soumay';
+let CHART_SAMPLES = [];
+let SIM_TIMER = null;
+let SIM_RUNNING = false;
+let SELECTED_APPLIANCE_KEY = 'bulb';
+let DEMO_STATE = { enabled: false, running: false, completed: false, sim_hhmm: '--:--', elapsed_sim_minutes: 0, progress_pct: 0 };
+let EFFECTIVE_NOW_ISO = null;
+
+const APPLIANCES_CATALOG = [
+  { key: 'bulb', label: 'Bulb', defaultName: 'Bulb', powerW: 100, durationH: 1, deadlineH: 12, color: '#facc15' },
+  { key: 'fan', label: 'Fan', defaultName: 'Fan', powerW: 75, durationH: 4, deadlineH: 12, color: '#00e5ff' },
+  { key: 'ac', label: 'AC', defaultName: 'AC', powerW: 1500, durationH: 3, deadlineH: 16, color: '#38bdf8' },
+  { key: 'washer', label: 'Washing Machine', defaultName: 'Washing Machine', powerW: 1000, durationH: 2, deadlineH: 14, color: '#a855f7' }
+];
+
+function detectApplianceKey(name) {
+  const n = String(name || '').toLowerCase();
+  if (n.includes('fan') || n.includes('cooler')) return 'fan';
+  if (n.includes('ac') || n.includes('air cond')) return 'ac';
+  if (n.includes('wash') || n.includes('machine') || n.includes('laundry')) return 'washer';
+  if (n.includes('bulb') || n.includes('light') || n.includes('lamp')) return 'bulb';
+  return null;
+}
+
+function renderApplianceSvg(key, isRunning, compact = false) {
+  const sz = compact ? 40 : 66;
+  if (key === 'bulb') {
+    const glowFill = isRunning ? '#facc15' : '#26354f';
+    const rays = isRunning
+      ? `<g class="anim-glow" stroke="#fde047" stroke-width="2" stroke-linecap="round">
+           <line x1="33" y1="5" x2="33" y2="11"/><line x1="12" y1="12" x2="17" y2="17"/><line x1="54" y1="12" x2="49" y2="17"/><line x1="8" y1="30" x2="14" y2="30"/><line x1="58" y1="30" x2="52" y2="30"/>
+         </g>`
+      : '';
+    return `<svg width="${sz}" height="${sz}" viewBox="0 0 66 66">
+      ${rays}
+      <path d="M23 36 C20 31, 19 27, 21 22 C23 16, 28 14, 33 14 C38 14, 43 16, 45 22 C47 27, 46 31, 43 36 C41 39, 40 41, 39 44 L27 44 C26 41, 25 39, 23 36 Z"
+            fill="${glowFill}" fill-opacity="${isRunning ? '0.92' : '0.35'}" stroke="${isRunning ? '#fef08a' : '#64748b'}" stroke-width="2"/>
+      <rect x="27" y="45" width="12" height="4" rx="1.5" fill="#94a3b8"/>
+      <rect x="29" y="50" width="8" height="4" rx="1.5" fill="#64748b"/>
+    </svg>`;
+  }
+
+  if (key === 'fan') {
+    const bladeCls = isRunning ? 'anim-spin' : '';
+    const bladeCol = isRunning ? '#00e5ff' : '#475569';
+    return `<svg width="${sz}" height="${sz}" viewBox="0 0 66 66">
+      <circle cx="33" cy="33" r="24" fill="none" stroke="${isRunning ? 'rgba(0,229,255,0.35)' : 'rgba(148,163,184,0.2)'}" stroke-width="1.8" stroke-dasharray="${isRunning ? 'none' : '3,3'}"/>
+      <g class="${bladeCls}">
+        <ellipse cx="33" cy="19" rx="5.5" ry="10" fill="${bladeCol}"/>
+        <ellipse cx="33" cy="47" rx="5.5" ry="10" fill="${bladeCol}"/>
+        <ellipse cx="19" cy="33" rx="10" ry="5.5" fill="${bladeCol}"/>
+        <ellipse cx="47" cy="33" rx="10" ry="5.5" fill="${bladeCol}"/>
+      </g>
+      <circle cx="33" cy="33" r="6" fill="#0f172a" stroke="${isRunning ? '#00e5ff' : '#94a3b8'}" stroke-width="2.2"/>
+    </svg>`;
+  }
+
+  if (key === 'ac') {
+    const ventCol = isRunning ? '#38bdf8' : '#475569';
+    const breeze = isRunning
+      ? `<g class="anim-air" stroke="#00e5ff" stroke-width="2" stroke-linecap="round">
+           <path d="M16 42 Q23 47 16 53" fill="none"/>
+           <path d="M33 42 Q40 47 33 53" fill="none"/>
+           <path d="M50 42 Q57 47 50 53" fill="none"/>
+         </g>`
+      : '';
+    return `<svg width="${sz}" height="${sz}" viewBox="0 0 66 66">
+      <rect x="9" y="14" width="48" height="22" rx="5" fill="#132238" stroke="${isRunning ? '#38bdf8' : '#64748b'}" stroke-width="2"/>
+      <line x1="15" y1="30" x2="51" y2="30" stroke="${ventCol}" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="49" cy="21" r="2.2" fill="${isRunning ? '#22c55e' : '#64748b'}"/>
+      ${breeze}
+    </svg>`;
+  }
+
+  const drumCls = isRunning ? 'anim-spin-slow' : '';
+  const drumStroke = isRunning ? '#c084fc' : '#64748b';
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 66 66">
+    <rect x="14" y="10" width="38" height="46" rx="5" fill="#131c31" stroke="${isRunning ? '#a855f7' : '#64748b'}" stroke-width="2"/>
+    <line x1="15" y1="19" x2="51" y2="19" stroke="rgba(148,163,184,0.28)" stroke-width="1.5"/>
+    <circle cx="21" cy="14.5" r="1.6" fill="#22c55e"/>
+    <circle cx="27" cy="14.5" r="1.6" fill="#facc15"/>
+    <circle cx="33" cy="37" r="13" fill="#080e1c" stroke="${drumStroke}" stroke-width="2"/>
+    <g class="${drumCls}">
+      <path d="M25 37 Q29 33 33 37 T41 37" fill="none" stroke="${isRunning ? '#38bdf8' : '#475569'}" stroke-width="2"/>
+      <circle cx="30" cy="41" r="1.8" fill="${isRunning ? '#00e5ff' : '#475569'}"/>
+      <circle cx="37" cy="34" r="1.5" fill="${isRunning ? '#a855f7' : '#475569'}"/>
+    </g>
+  </svg>`;
+}
+
+function populateChannelSelectors(channels) {
+  CHANNELS_LIST = channels || [];
+  const chSel = $('channelSelect');
+  const cfgSel = $('cfgChKey');
+  if (chSel) {
+    const prev = chSel.value;
+    chSel.innerHTML = CHANNELS_LIST.map(ch =>
+      `<option value="${ch.id}">${escapeHtml(ch.label)} (${escapeHtml(ch.pin_name)} · ${ch.rated_power_w}W)</option>`
+    ).join('');
+    if (prev && Array.from(chSel.options).some(o => o.value === prev)) chSel.value = prev;
+  }
+  if (cfgSel) {
+    const prevCfg = cfgSel.value;
+    cfgSel.innerHTML = CHANNELS_LIST.map(ch =>
+      `<option value="${escapeHtml(ch.channel_key)}">${escapeHtml(ch.label)} (${escapeHtml(ch.pin_name)})</option>`
+    ).join('');
+    if (prevCfg && Array.from(cfgSel.options).some(o => o.value === prevCfg)) cfgSel.value = prevCfg;
+  }
+}
+
+function renderAppliancePicker() {
+  const box = $('appliancePickerGrid');
+  if (!box) return;
+  const unitSuffix = DEMO_STATE.enabled ? 'm' : 'h';
+  box.innerHTML = APPLIANCES_CATALOG.map(a => {
+    const sel = a.key === SELECTED_APPLIANCE_KEY ? 'selected' : '';
+    const chObj = CHANNELS_LIST.find(c => c.channel_key === a.key);
+    const pinTag = chObj ? chObj.pin_name : '';
+    return `<button type="button" class="app-pick-card ${sel}" onclick="selectApplianceCard('${a.key}')">
+      ${renderApplianceSvg(a.key, a.key === SELECTED_APPLIANCE_KEY, true)}
+      <span class="app-pick-name">${escapeHtml(a.label)}</span>
+      <span class="app-pick-meta">${pinTag} · ${a.powerW}W · ${a.durationH}${unitSuffix}</span>
+    </button>`;
+  }).join('');
+}
+
+function selectApplianceCard(key) {
+  const item = APPLIANCES_CATALOG.find(x => x.key === key);
+  if (!item) return;
+  SELECTED_APPLIANCE_KEY = key;
+  $('appNameInput').value = item.defaultName;
+  $('powerInput').value = item.powerW;
+  $('durationInput').value = item.durationH;
+  $('deadlineInput').value = item.deadlineH;
+  $('calcPowerW').value = item.powerW;
+  $('calcHours').value = item.durationH;
+  const chObj = CHANNELS_LIST.find(c => c.channel_key === key);
+  if (chObj && $('channelSelect')) {
+    $('channelSelect').value = String(chObj.id);
+  }
+  renderAppliancePicker();
+  updateLiveCalculator();
+}
+
+function renderApplianceStages(activeList, plannedList, relayOn, channelsList = []) {
+  const runningNames = new Set((activeList || []).map(x => String(x.appliance || '').toLowerCase()));
+  const plannedNames = new Set((plannedList || []).map(x => String(x.appliance || '').toLowerCase()));
+  let runningCount = 0;
+
+  const homeHtml = APPLIANCES_CATALOG.map(app => {
+    const keyLower = app.label.toLowerCase();
+    const chObj = channelsList.find(c => c.channel_key === app.key);
+    const isRunning = Boolean(chObj?.relay_on) || Array.from(runningNames).some(n => n.includes(keyLower) || detectApplianceKey(n) === app.key);
+    const isPlanned = Array.from(plannedNames).some(n => n.includes(keyLower) || detectApplianceKey(n) === app.key);
+    if (isRunning) runningCount++;
+
+    const stateLabel = isRunning ? 'RUNNING' : (isPlanned ? 'PLANNED' : 'OFF / IDLE');
+    const badgeCls = isRunning ? 'badge-good' : (isPlanned ? 'badge-info' : 'badge-rel');
+    const cardCls = isRunning ? 'is-running' : 'is-idle';
+
+    return `<article class="app-stage-card ${cardCls}">
+      <div class="stage-svg-box">${renderApplianceSvg(app.key, isRunning, false)}</div>
+      <div class="stage-title">${escapeHtml(app.label)} ${chObj ? `(${escapeHtml(chObj.pin_name)})` : ''}</div>
+      <div class="stage-sub">${chObj ? chObj.rated_power_w : app.powerW}W · ${isRunning ? 'Animating Live' : 'Standby'}</div>
+      <span class="badge-pill ${badgeCls}">${stateLabel}</span>
+    </article>`;
+  }).join('');
+
+  const devChannels = channelsList.length ? channelsList : APPLIANCES_CATALOG.map(a => ({
+    channel_key: a.key, label: a.label, pin_name: 'D5', rated_power_w: a.powerW, relay_on: false, manual_mode: 'AUTO'
+  }));
+
+  const devHtml = devChannels.map(ch => {
+    const key = detectApplianceKey(ch.channel_key) || detectApplianceKey(ch.label) || 'bulb';
+    const isRunning = Boolean(ch.relay_on);
+    const isForcedOff = ch.manual_mode === 'FORCE_OFF';
+    const stateLabel = isForcedOff ? 'FORCE OFF' : (isRunning ? 'RUNNING' : 'IDLE');
+    const badgeCls = isForcedOff ? 'badge-crit' : (isRunning ? 'badge-good' : 'badge-info');
+    return `<article class="app-stage-card ${isRunning ? 'is-running' : 'is-idle'}">
+      <div class="stage-svg-box">${renderApplianceSvg(key, isRunning, false)}</div>
+      <div class="stage-title">${escapeHtml(ch.label)} (${escapeHtml(ch.pin_name)})</div>
+      <div class="stage-sub">${ch.rated_power_w}W · Mode: ${escapeHtml(ch.manual_mode || 'AUTO')}</div>
+      <span class="badge-pill ${badgeCls}">${stateLabel}</span>
+      <div class="ch-mini-actions">
+        <button class="btn-ghost btn-del" onclick="setDeviceOverride('FORCE_OFF', '${escapeHtml(ch.channel_key)}')">OFF</button>
+        <button class="btn-ghost" onclick="setDeviceOverride('AUTO', '${escapeHtml(ch.channel_key)}')">AUTO</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  if ($('homeApplianceStage')) $('homeApplianceStage').innerHTML = homeHtml;
+  if ($('deviceApplianceStage')) $('deviceApplianceStage').innerHTML = devHtml;
+  if ($('stageSummaryText')) {
+    $('stageSummaryText').textContent = runningCount > 0
+      ? `${runningCount} channel(s) running simultaneously · Master Relay ${relayOn ? 'ON' : 'STANDBY'}`
+      : 'No channel currently active · Schedule appliances to run simultaneously';
+  }
+}
+
+function escapeHtml(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function fmtMoney(n) { return '₹' + Number(n || 0).toFixed(2); }
+function fmtRate(n) { return '₹' + Number(n || 0).toFixed(2); }
+
+function switchView(viewName) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+  document.querySelectorAll('.view-section').forEach(s => s.classList.toggle('active', s.id === 'view-' + viewName));
+}
+
+function updateGreeting(nowIso) {
+  const dt = nowIso ? new Date(nowIso) : new Date();
+  const h = dt.getHours();
+  const part = h < 12 ? 'Good Morning' : (h < 17 ? 'Good Afternoon' : 'Good Evening');
+  $('greetingTitle').textContent = `${part}, ${DISPLAY_NAME}!`;
+  $('avatarChip').textContent = (DISPLAY_NAME.trim()[0] || 'W').toUpperCase();
+  const modeTag = DEMO_STATE.enabled ? '60× DEMO' : 'LIVE';
+  $('clockSide').textContent = `${DEMO_STATE.sim_hhmm || dt.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})} · ${modeTag}`;
+}
+
+function saveDisplayName() {
+  DISPLAY_NAME = ($('userNameInput').value || 'Soumay').trim() || 'Soumay';
+  localStorage.setItem('wattwise_user_name', DISPLAY_NAME);
+  updateGreeting(EFFECTIVE_NOW_ISO);
+}
+
+function syncCalcFromScheduler() {
+  $('calcPowerW').value = $('powerInput').value;
+  $('calcHours').value = $('durationInput').value;
+  const matched = detectApplianceKey($('appNameInput').value);
+  if (matched && matched !== SELECTED_APPLIANCE_KEY) {
+    SELECTED_APPLIANCE_KEY = matched;
+    renderAppliancePicker();
+  }
+  updateLiveCalculator();
+}
+
+/* Demo Clock Controls */
+async function setClockMode(mode) {
+  await controlDemoClock(mode === 'demo' ? 'enable' : 'disable');
+}
+
+async function controlDemoClock(action) {
+  try {
+    const res = await fetch('/api/demo/clock', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ action })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Demo clock error');
+    applyDemoClockUI(d.demo_clock, d.now);
+    await pollStatus();
+  } catch (err) {
+    $('scheduleStatusMsg').className = 'status-msg err';
+    $('scheduleStatusMsg').textContent = 'Demo Clock Error: ' + err.message;
+  }
+}
+
+function applyDemoClockUI(dc, nowIso) {
+  if (!dc) return;
+  const prevEnabled = DEMO_STATE.enabled;
+  DEMO_STATE = dc;
+  EFFECTIVE_NOW_ISO = nowIso;
+
+  const isDemo = Boolean(dc.enabled);
+  $('demoClockBar').classList.toggle('is-live-demo', isDemo);
+  $('btnRealMode').classList.toggle('active', !isDemo);
+  $('btnDemoMode').classList.toggle('demo-active', isDemo);
+  $('btnDemoMode').classList.remove('active');
+
+  $('demoProgressWrap').style.display = isDemo ? 'block' : 'none';
+  $('demoActionsWrap').style.display = isDemo ? 'flex' : 'none';
+
+  $('simClockDisplay').textContent = dc.sim_hhmm || '--:--';
+  if (!isDemo) {
+    $('simClockSub').textContent = 'Real-time clock active (1×)';
+  } else if (dc.completed) {
+    $('simClockSub').textContent = '24-min cycle complete (24:00 reached) · Press START DEMO to replay';
+  } else if (dc.running) {
+    $('simClockSub').textContent = '60× Speed Running (1 real min = 1 sim hr)';
+  } else {
+    $('simClockSub').textContent = 'Paused at ' + (dc.sim_hhmm || '00:00') + ' · Press START DEMO';
+  }
+
+  const realMins = (Number(dc.elapsed_sim_minutes || 0) / 60).toFixed(1);
+  $('demoElapsedLabel').textContent = `${realMins} / 24.0 min`;
+  $('demoProgressFill').style.width = `${Math.min(100, Number(dc.progress_pct || 0))}%`;
+
+  $('durationInputLabel').textContent = isDemo ? 'Runtime (demo min)' : 'Runtime (hours)';
+  $('deadlineInputLabel').textContent = isDemo ? 'Complete Within (demo min)' : 'Complete Within (hours)';
+  $('calcDurationLabel').textContent = isDemo ? 'Runtime (demo min)' : 'Runtime (hrs)';
+  $('schedUnitBadge').textContent = isDemo ? '1 demo min = 1 tariff hr' : 'Real-time hours';
+
+  if (prevEnabled !== isDemo) {
+    renderAppliancePicker();
+  }
+}
+
+/* Segmented Gauge (SVG) */
+function renderSegmentedGauge(svgId, pct, activeColor, segments = 28) {
+  const svg = $(svgId);
+  if (!svg) return;
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const litCount = Math.round((clamped / 100) * segments);
+  const cx = 85, cy = 84, rOuter = 66, rInner = 52;
+  const startDeg = 195, endDeg = -15;
+  const totalSweep = startDeg - endDeg;
+  const gapDeg = 2.2;
+  const stepDeg = totalSweep / segments;
+
+  let parts = [];
+  for (let i = 0; i < segments; i++) {
+    const a1 = (startDeg - i * stepDeg) * Math.PI / 180;
+    const a2 = (startDeg - (i + 1) * stepDeg + gapDeg) * Math.PI / 180;
+    const x1o = cx + rOuter * Math.cos(a1), y1o = cy - rOuter * Math.sin(a1);
+    const x2o = cx + rOuter * Math.cos(a2), y2o = cy - rOuter * Math.sin(a2);
+    const x2i = cx + rInner * Math.cos(a2), y2i = cy - rInner * Math.sin(a2);
+    const x1i = cx + rInner * Math.cos(a1), y1i = cy - rInner * Math.sin(a1);
+    const fill = i < litCount ? activeColor : 'rgba(143, 162, 194, 0.16)';
+    const opacity = i < litCount ? (0.55 + 0.45 * (i / Math.max(1, segments - 1))).toFixed(2) : '1';
+    parts.push(`<path d="M ${x1o.toFixed(1)} ${y1o.toFixed(1)} A ${rOuter} ${rOuter} 0 0 1 ${x2o.toFixed(1)} ${y2o.toFixed(1)} L ${x2i.toFixed(1)} ${y2i.toFixed(1)} A ${rInner} ${rInner} 0 0 0 ${x1i.toFixed(1)} ${y1i.toFixed(1)} Z" fill="${fill}" fill-opacity="${opacity}"/>`);
+  }
+  svg.innerHTML = parts.join('');
+}
+
+function renderSegmentedBar(containerId, pct, color) {
+  const el = $(containerId);
+  if (!el) return;
+  const cells = 44;
+  const lit = Math.round((Math.max(0, Math.min(100, pct)) / 100) * cells);
+  let html = '';
+  for (let i = 0; i < cells; i++) {
+    const active = i < lit;
+    html += `<span class="seg-cell" style="background:${active ? color : 'rgba(255,255,255,.06)'};opacity:${active ? (0.55 + 0.45 * (i / cells)).toFixed(2) : '1'}"></span>`;
+  }
+  el.innerHTML = html;
+}
+
+function rateAtMinutes(totalMins) {
+  const normMins = ((totalMins % 1440) + 1440) % 1440;
+  const hh = String(Math.floor(normMins / 60)).padStart(2, '0');
+  const mm = String(normMins % 60).padStart(2, '0');
+  const tStr = `${hh}:${mm}`;
+  for (const r of ACTIVE_TARIFFS) {
+    const s = r.start_time, e = r.end_time;
+    const hit = (s <= e) ? (s <= tStr && tStr < e) : (tStr >= s || tStr < e);
+    if (hit) return r;
+  }
+  return ACTIVE_TARIFFS[0] || { rate_per_kwh: 6.0, period_name: 'Standard', tod_adjustment_percent: 0 };
+}
+
+function updateLiveCalculator() {
+  const w = Math.max(0, Number($('calcPowerW').value) || 0);
+  const hrs = Math.max(0, Number($('calcHours').value) || 0);
+  const kwh = (w / 1000) * hrs;
+  const rates = ACTIVE_TARIFFS.map(x => Number(x.rate_per_kwh || 0)).filter(x => x > 0);
+  const minR = rates.length ? Math.min(...rates) : 0;
+  const maxR = rates.length ? Math.max(...rates) : 0;
+  const minCost = kwh * minR;
+  const maxCost = kwh * maxR;
+  const saved = Math.max(0, maxCost - minCost);
+
+  $('calcMinCost').textContent = fmtMoney(minCost);
+  $('calcMaxCost').textContent = fmtMoney(maxCost);
+  $('calcSaved').textContent = fmtMoney(saved);
+}
+
+function setHorizon(h) {
+  CURRENT_HORIZON = h;
+  document.querySelectorAll('.range-btn').forEach(b => b.classList.toggle('active', b.dataset.range === h));
+  $('calcHorizonBadge').textContent = h === '24h' ? 'Planned Queue' : `${h} Projected`;
+  drawScheduleTariffChart();
+}
+
+function scheduledLoadKwAt(slotDt) {
+  const slotMs = slotDt.getTime();
+  let totalKw = 0;
+  for (const s of PLANNED_SCHEDULES) {
+    const st = new Date(s.start_at).getTime();
+    const en = new Date(s.end_at).getTime();
+    if (!Number.isNaN(st) && !Number.isNaN(en) && slotMs >= st && slotMs < en) {
+      totalKw += (Number(s.rated_power_w || 100) / 1000);
+    }
+  }
+  return Number(totalKw.toFixed(3));
+}
+
+function drawScheduleTariffChart() {
+  const svg = $('flowSvg');
+  if (!svg) return;
+  const w = 680, h = 220, padL = 42, padR = 42, padT = 14, padB = 26;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const steps = 48;
+  const refNow = EFFECTIVE_NOW_ISO ? new Date(EFFECTIVE_NOW_ISO) : new Date();
+  const baseMidnight = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate(), 0, 0, 0);
+  const mult = CURRENT_HORIZON === '7d' ? 7 : (CURRENT_HORIZON === '30d' ? 30 : 1);
+
+  CHART_SAMPLES = [];
+  for (let i = 0; i <= steps; i++) {
+    const minsFromMidnight = i * 30;
+    const dt = new Date(baseMidnight.getTime() + minsFromMidnight * 60000);
+    const slotObj = rateAtMinutes(minsFromMidnight);
+    const rate = Number(slotObj.rate_per_kwh || 0);
+    const loadKw = scheduledLoadKwAt(dt) * mult;
+    const hh = String(Math.floor(minsFromMidnight / 60) % 24).padStart(2, '0');
+    const mm = String(minsFromMidnight % 60).padStart(2, '0');
+    CHART_SAMPLES.push({
+      idx: i,
+      label: i === steps ? '24:00' : `${hh}:${mm}`,
+      rate,
+      loadKw,
+      period: slotObj.period_name,
+      adj: Number(slotObj.tod_adjustment_percent || 0)
+    });
+  }
+
+  const maxRate = Math.max(10, ...CHART_SAMPLES.map(x => x.rate)) * 1.15;
+  const maxLoad = Math.max(2.0, ...CHART_SAMPLES.map(x => x.loadKw)) * 1.2;
+
+  const xAt = i => padL + (i / steps) * plotW;
+  const yRate = r => padT + plotH - (Math.min(maxRate, r) / maxRate) * plotH;
+  const yLoad = l => padT + plotH - (Math.min(maxLoad, l) / maxLoad) * plotH;
+
+  let bgZones = '';
+  for (let i = 0; i < steps; i++) {
+    const s = CHART_SAMPLES[i];
+    const x1 = xAt(i), x2 = xAt(i + 1);
+    if (s.adj > 0) {
+      bgZones += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${(x2 - x1).toFixed(1)}" height="${plotH}" fill="rgba(239,68,68,0.08)"/>`;
+    } else if (s.adj < 0) {
+      bgZones += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${(x2 - x1).toFixed(1)}" height="${plotH}" fill="rgba(34,197,94,0.08)"/>`;
+    }
+  }
+
+  let gridSvg = '';
+  for (let g = 0; g <= 4; g++) {
+    const frac = g / 4;
+    const y = padT + plotH - frac * plotH;
+    const rVal = (frac * maxRate).toFixed(1);
+    const lVal = (frac * maxLoad).toFixed(1);
+    gridSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="rgba(143,162,194,.12)" stroke-dasharray="3,3"/>`;
+    gridSvg += `<text x="${padL - 6}" y="${(y + 3).toFixed(1)}" fill="#facc15" font-size="9" text-anchor="end">₹${rVal}</text>`;
+    gridSvg += `<text x="${w - padR + 6}" y="${(y + 3).toFixed(1)}" fill="#60a5fa" font-size="9" text-anchor="start">${lVal}kW</text>`;
+  }
+
+  let xLabels = '';
+  for (let i = 0; i <= steps; i += 8) {
+    xLabels += `<text x="${xAt(i).toFixed(1)}" y="${h - 7}" fill="#6e83a6" font-size="9" text-anchor="middle">${CHART_SAMPLES[i].label}</text>`;
+  }
+
+  const ratePath = CHART_SAMPLES.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yRate(pt.rate).toFixed(1)}`).join(' ');
+  const loadArea =
+    CHART_SAMPLES.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yLoad(pt.loadKw).toFixed(1)}`).join(' ') +
+    ` L ${xAt(steps).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${xAt(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+  const loadLine = CHART_SAMPLES.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yLoad(pt.loadKw).toFixed(1)}`).join(' ');
+
+  const curMins = DEMO_STATE.enabled
+    ? Math.min(1440, Math.max(0, Number(DEMO_STATE.elapsed_sim_minutes || 0)))
+    : (refNow.getHours() * 60 + refNow.getMinutes());
+  const cursorX = padL + (curMins / 1440) * plotW;
+  const cursorSvg = `
+    <line x1="${cursorX.toFixed(1)}" y1="${padT}" x2="${cursorX.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="#00e5ff" stroke-width="1.8" stroke-dasharray="4,3"/>
+    <circle cx="${cursorX.toFixed(1)}" cy="${(padT + 5).toFixed(1)}" r="3.5" fill="#00e5ff"/>
+  `;
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="schedAreaGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.02"/>
+      </linearGradient>
+    </defs>
+    ${bgZones}
+    ${gridSvg}
+    ${xLabels}
+    <path d="${loadArea}" fill="url(#schedAreaGrad)"/>
+    <path d="${loadLine}" fill="none" stroke="#3b82f6" stroke-width="2.2"/>
+    <path d="${ratePath}" fill="none" stroke="#facc15" stroke-width="2.4"/>
+    ${cursorSvg}
+  `;
+
+  const sampleIdx = Math.min(CHART_SAMPLES.length - 1, Math.floor(curMins / 30));
+  const defaultSample = CHART_SAMPLES[sampleIdx] || CHART_SAMPLES[0];
+  if (defaultSample) updateTooltipFromSample(defaultSample);
+}
+
+function updateTooltipFromSample(pt) {
+  $('ttTime').textContent = pt.label + (DEMO_STATE.enabled ? ' (Sim)' : '');
+  $('ttRate').textContent = fmtRate(pt.rate) + '/kWh';
+  $('ttLoad').textContent = pt.loadKw.toFixed(2) + ' kW';
+  $('ttSlot').textContent = pt.period.split('·')[0].trim();
+}
+
+function attachChartHover() {
+  const svg = $('flowSvg');
+  if (!svg) return;
+  svg.addEventListener('mousemove', evt => {
+    if (!CHART_SAMPLES.length) return;
+    const rect = svg.getBoundingClientRect();
+    const padL = 42, padR = 42;
+    const relX = ((evt.clientX - rect.left) / Math.max(1, rect.width)) * 680;
+    const clampedX = Math.max(padL, Math.min(680 - padR, relX));
+    const frac = (clampedX - padL) / Math.max(1, 680 - padL - padR);
+    const idx = Math.round(frac * (CHART_SAMPLES.length - 1));
+    if (CHART_SAMPLES[idx]) updateTooltipFromSample(CHART_SAMPLES[idx]);
+  });
+}
+
+function populateCityAndSupplierSelectors(city, supplierCode) {
+  const cities = Object.keys(PROVIDER_MAP);
+  const cityOpts = cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  $('citySelect').innerHTML = cityOpts;
+  $('topCitySelect').innerHTML = cityOpts;
+
+  const activeCity = PROVIDER_MAP[city] ? city : (cities[0] || '');
+  $('citySelect').value = activeCity;
+  $('topCitySelect').value = activeCity;
+
+  const suppliers = PROVIDER_MAP[activeCity] || [];
+  const supOpts = suppliers.map(s => `<option value="${escapeHtml(s.supplier_code)}">${escapeHtml(s.short_provider)}</option>`).join('');
+  $('supplierSelect').innerHTML = supOpts;
+  $('topSupplierSelect').innerHTML = supOpts;
+
+  const chosen = suppliers.some(s => s.supplier_code === supplierCode)
+    ? supplierCode
+    : (suppliers[0]?.supplier_code || '');
+  $('supplierSelect').value = chosen;
+  $('topSupplierSelect').value = chosen;
+}
+
+function onTopCityChange() {
+  const city = $('topCitySelect').value;
+  $('citySelect').value = city;
+  const firstSup = (PROVIDER_MAP[city] || [])[0]?.supplier_code || '';
+  $('topSupplierSelect').value = firstSup;
+  $('supplierSelect').value = firstSup;
+  saveTariffSelection(firstSup, Number($('monthlyUnitsSelect').value));
+}
+function onTopSupplierChange() {
+  const sup = $('topSupplierSelect').value;
+  $('supplierSelect').value = sup;
+  saveTariffSelection(sup, Number($('monthlyUnitsSelect').value));
+}
+function onPanelCityChange() {
+  const city = $('citySelect').value;
+  $('topCitySelect').value = city;
+  const firstSup = (PROVIDER_MAP[city] || [])[0]?.supplier_code || '';
+  $('supplierSelect').value = firstSup;
+  $('topSupplierSelect').value = firstSup;
+  saveTariffSelection(firstSup, Number($('monthlyUnitsSelect').value));
+}
+function onPanelSupplierChange() {
+  const sup = $('supplierSelect').value;
+  $('topSupplierSelect').value = sup;
+  saveTariffSelection(sup, Number($('monthlyUnitsSelect').value));
+}
+
+async function initProvidersAndProfile() {
+  try {
+    const [pRes, profRes] = await Promise.all([
+      fetch('/api/providers', {cache:'no-store'}),
+      fetch('/api/tariff-profile', {cache:'no-store'})
+    ]);
+    const pData = await pRes.json();
+    const prof = await profRes.json();
+    PROVIDER_MAP = pData.cities || {};
+
+    populateCityAndSupplierSelectors(prof.city, prof.supplier_code);
+    const u = Number(prof.monthly_consumption_units || 275);
+    const bandVals = [275, 325, 375, 450, 501];
+    const matched = bandVals.find(v => v === u) || (u <= 300 ? 275 : u <= 350 ? 325 : u <= 400 ? 375 : u <= 500 ? 450 : 501);
+    $('monthlyUnitsSelect').value = String(matched);
+    applyProfileDetails(prof);
+  } catch (err) {
+    $('tariffRegulatoryNote').textContent = 'Failed to load provider catalog: ' + err.message;
+  }
+}
+
+function applyProfileDetails(p) {
+  if (!p) return;
+  $('schedRegionBadge').textContent = `${p.city} · ${p.short_provider}`;
+  $('tariffBandLabel').textContent = `Band: ${p.consumption_band} (Base ${fmtMoney(p.base_energy_rate_per_kwh)}/kWh)`;
+  $('tariffRegulatoryNote').innerHTML =
+    `<strong>${escapeHtml(p.provider)} (${escapeHtml(p.consumer_category)}):</strong> ${escapeHtml(p.eligibility_note)} ` +
+    `<div style="margin-top:6px">Source: <a href="${escapeHtml(p.order_url)}" target="_blank" rel="noopener">${escapeHtml(p.order_title)}</a> · ` +
+    `<a href="${escapeHtml(p.secondary_url)}" target="_blank" rel="noopener">${escapeHtml(p.secondary_title)}</a></div>`;
+  $('aboutTariffSummary').innerHTML =
+    `<strong>Active Tariff Profile:</strong> ${escapeHtml(p.provider)} — ${escapeHtml(p.consumer_category)} (${escapeHtml(p.consumption_band)}). ${escapeHtml(p.profile_note)}`;
+}
+
+async function saveTariffSelection(overrideSupplier, overrideUnits) {
+  const supCode = overrideSupplier || $('supplierSelect').value;
+  const units = overrideUnits || Number($('monthlyUnitsSelect').value);
+  try {
+    const res = await fetch('/api/tariff-profile', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ supplier_code: supCode, monthly_consumption_units: units })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Profile update failed');
+    populateCityAndSupplierSelectors(data.profile.city, data.profile.supplier_code);
+    applyProfileDetails(data.profile);
+    await loadTariffRows();
+    updateLiveCalculator();
+    await pollStatus();
+  } catch (err) {
+    $('scheduleStatusMsg').className = 'status-msg err';
+    $('scheduleStatusMsg').textContent = 'Tariff update error: ' + err.message;
+  }
+}
+
+async function loadTariffRows() {
+  try {
+    const res = await fetch('/api/tariffs', {cache:'no-store'});
+    if (!res.ok) throw new Error('Tariff HTTP ' + res.status);
+    ACTIVE_TARIFFS = await res.json();
+    $('tariffTableBody').innerHTML = ACTIVE_TARIFFS.map(t => `
+      <tr>
+        <td><strong>${escapeHtml(t.period_name)}</strong></td>
+        <td style="font-variant-numeric:tabular-nums">${escapeHtml(t.start_time)}–${escapeHtml(t.end_time)}</td>
+        <td class="rate-txt">${fmtRate(t.rate_per_kwh)}/kWh</td>
+        <td><span class="ver-chip">${escapeHtml(t.verification_status)}</span></td>
+      </tr>
+    `).join('') || '<tr><td colspan="4" class="panel-sub">No tariff slots available.</td></tr>';
+    updateLiveCalculator();
+    drawScheduleTariffChart();
+  } catch {
+    $('tariffTableBody').innerHTML = '<tr><td colspan="4" class="panel-sub">Could not load tariff table.</td></tr>';
+  }
+}
+
+function formatWindowRange(startIso, endIso) {
+  if (DEMO_STATE.enabled && startIso && endIso) {
+    return `${startIso.slice(11, 16)} → ${endIso.slice(11, 16)} (Sim)`;
+  }
+  return `${startIso} → ${endIso}`;
+}
+
+function renderScheduleList(targetId, items, emptyText, badgeClass, badgeText, allowDelete = false) {
+  const el = $(targetId);
+  if (!el) return;
+  if (!items || !items.length) {
+    el.innerHTML = `<div class="panel-sub" style="padding:10px 0">${escapeHtml(emptyText)}</div>`;
+    return;
+  }
+  el.innerHTML = items.map(s => {
+    const aKey = detectApplianceKey(s.appliance);
+    const thumb = aKey ? `<span style="display:inline-flex;vertical-align:middle;margin-right:6px">${renderApplianceSvg(aKey, badgeText === 'RUNNING', true)}</span>` : '';
+    const durTag = DEMO_STATE.enabled ? `${Number(s.duration_hours || 0)} demo min` : `${Number(s.duration_hours || 0)} hr`;
+    const chTag = s.channel_pin ? ` · ${s.channel_pin}` : '';
+    return `<div class="sched-item">
+      <div class="sched-top">
+        <span class="sched-name">${thumb}${escapeHtml(s.appliance)}${escapeHtml(chTag)}</span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="badge-pill ${badgeClass}">${escapeHtml(badgeText)}</span>
+          ${allowDelete ? `<button class="btn-ghost btn-del" onclick="cancelSchedule(${Number(s.id)})" title="Remove schedule">✕</button>` : ''}
+        </div>
+      </div>
+      <div class="sched-win">${escapeHtml(formatWindowRange(s.start_at, s.end_at))} · ${durTag}</div>
+      <div class="sched-meta">
+        <span>Energy: <strong>${Number(s.estimated_kwh).toFixed(3)} kWh</strong></span>
+        <span>Cost: <strong>${fmtMoney(s.estimated_cost)}</strong></span>
+        ${s.estimated_savings !== undefined ? `<span style="color:var(--grid)">Saved: <strong>${fmtMoney(s.estimated_savings)}</strong></span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderImpulses(statusObj, profileObj, savSummary) {
+  const t = statusObj.tariff;
+  const adj = Number(t?.tod_adjustment_percent || 0);
+  const next = statusObj.upcoming_schedule;
+  const devOnline = Boolean(statusObj.device?.online);
+  const activeApps = statusObj.device?.active_appliances || [];
+
+  const cards = [
+    {
+      ico: '₹',
+      icoBg: 'rgba(34,197,94,.16)',
+      icoCol: 'var(--grid)',
+      title: 'Estimated Queue Savings',
+      desc: `${fmtMoney(savSummary.total_estimated_savings)} saved vs peak slots across ${savSummary.planned_count} planned schedule(s)`,
+      time: `Cost ${fmtMoney(savSummary.total_estimated_cost)}`,
+      tag: 'savings',
+      tagCls: 'badge-good'
+    },
+    {
+      ico: '⚡',
+      icoBg: 'rgba(168,85,247,.18)',
+      icoCol: 'var(--automation)',
+      title: next ? `Next: ${next.appliance}` : 'No Upcoming Slot',
+      desc: next ? `${formatWindowRange(next.start_at, next.end_at)} (${fmtMoney(next.estimated_cost)})` : 'Add appliances to any channel',
+      time: profileObj?.consumption_band || 'Band',
+      tag: adj > 0 ? 'peak-now' : 'scheduled',
+      tagCls: adj > 0 ? 'badge-crit' : 'badge-rel'
+    },
+    {
+      ico: '◷',
+      icoBg: 'rgba(0,229,255,.15)',
+      icoCol: 'var(--accent)',
+      title: t ? t.period_name : 'Active Tariff',
+      desc: `${profileObj?.short_provider || 'Tariff'} · ${t ? fmtRate(t.rate_per_kwh) + '/kWh' : '--'}`,
+      time: DEMO_STATE.sim_hhmm || (statusObj.now || '').slice(11, 16) || 'Live',
+      tag: adj < 0 ? 'rebate' : (adj > 0 ? 'surcharge' : 'normal'),
+      tagCls: adj < 0 ? 'badge-good' : (adj > 0 ? 'badge-crit' : 'badge-info')
+    },
+    {
+      ico: '⏻',
+      icoBg: devOnline ? 'rgba(34,197,94,.16)' : 'rgba(239,68,68,.16)',
+      icoCol: devOnline ? 'var(--grid)' : 'var(--critical)',
+      title: devOnline ? `Relay Online (${activeApps.length} active)` : 'Relay Controller Offline',
+      desc: devOnline ? (activeApps.length ? `Running: ${activeApps.join(', ')}` : (statusObj.device.last_message || 'Heartbeat received')) : 'Waiting for ESP8266 heartbeat',
+      time: statusObj.device?.last_seen ? statusObj.device.last_seen.slice(11, 19) : '--:--:--',
+      tag: statusObj.device?.relay_on ? 'relay-on' : 'relay-off',
+      tagCls: statusObj.device?.relay_on ? 'badge-good' : 'badge-info'
+    }
+  ];
+
+  $('impulseGrid').innerHTML = cards.map(c => `
+    <article class="impulse-card">
+      <div class="imp-top">
+        <div class="imp-ico" style="background:${c.icoBg};color:${c.icoCol}">${c.ico}</div>
+        <div>
+          <div class="imp-title">${escapeHtml(c.title)}</div>
+          <div class="imp-desc">${escapeHtml(c.desc)}</div>
+        </div>
+      </div>
+      <div class="imp-bot">
+        <span>${escapeHtml(c.time)}</span>
+        <span class="badge-pill ${c.tagCls}">${escapeHtml(c.tag)}</span>
+      </div>
+    </article>
+  `).join('');
+}
+
+async function pollStatus() {
+  try {
+    const res = await fetch('/api/status', {cache:'no-store'});
+    if (!res.ok) throw new Error('Status HTTP ' + res.status);
+    const s = await res.json();
+    const prof = s.tariff_profile || {};
+    if (Array.isArray(s.tariffs) && s.tariffs.length) {
+      ACTIVE_TARIFFS = s.tariffs;
+    }
+    PLANNED_SCHEDULES = s.planned_schedules || [];
+    ACTIVE_SCHEDULES = s.active_schedules || [];
+    if (Array.isArray(s.channels)) {
+      populateChannelSelectors(s.channels);
+      renderAppliancePicker();
+    }
+
+    const sav = s.savings_summary || {
+      planned_count: 0, total_planned_kwh: 0, total_estimated_cost: 0, total_peak_cost: 0, total_estimated_savings: 0
+    };
+
+    if (s.demo_clock) {
+      applyDemoClockUI(s.demo_clock, s.now);
+    }
+    updateGreeting(s.now);
+    if (prof.city && prof.supplier_code && $('topCitySelect').value !== prof.city) {
+      populateCityAndSupplierSelectors(prof.city, prof.supplier_code);
+      applyProfileDetails(prof);
+    }
+
+    const dev = s.device || {};
+    const online = Boolean(dev.online);
+    const relayOn = Boolean(dev.relay_on);
+    const activeApps = dev.active_appliances || [];
+
+    $('topDevicePill').classList.toggle('offline', !online);
+    $('topDeviceText').textContent = online ? `Controller (${activeApps.length} ON)` : 'Controller Offline';
+    $('healthDot').style.background = online ? 'var(--grid)' : 'var(--critical)';
+    $('healthDot').style.boxShadow = `0 0 10px ${online ? 'var(--grid)' : 'var(--critical)'}`;
+    $('healthTitle').textContent = online ? 'System Online' : 'Controller Offline';
+    $('healthTitle').style.color = online ? 'var(--grid)' : 'var(--critical)';
+    $('healthSub').textContent = `${prof.short_provider || 'Tariff'} · ${DEMO_STATE.enabled ? '60× Demo' : 'Live API OK'}`;
+    $('dbHealthText').textContent = 'Connected';
+
+    const t = s.tariff;
+    const adj = Number(t?.tod_adjustment_percent || 0);
+    const g1Col = adj > 0 ? 'var(--critical)' : (adj < 0 ? 'var(--grid)' : 'var(--automation)');
+    renderSegmentedGauge('gaugeSvg1', adj < 0 ? 85 : (adj > 0 ? 35 : 65), g1Col);
+    $('g1Val').textContent = t ? fmtMoney(t.rate_per_kwh) : '₹--';
+    $('g1Val').style.color = g1Col;
+    $('g1Lbl').textContent = t ? t.period_name.split('·')[0].trim() : 'NO TARIFF';
+    $('g1FootL').textContent = adj > 0 ? `+${adj}% Peak` : (adj < 0 ? `${adj}% Rebate` : 'Normal');
+    $('g1FootL').className = adj > 0 ? 'trend-crit' : 'trend-pos';
+    $('g1FootR').textContent = prof.consumption_band || '';
+
+    const savRatio = sav.total_peak_cost > 0 ? Math.min(100, Math.round((sav.total_estimated_savings / sav.total_peak_cost) * 100)) : 0;
+    renderSegmentedGauge('gaugeSvg2', savRatio, 'var(--generation)');
+    $('g2Val').textContent = fmtMoney(sav.total_estimated_savings);
+    $('g2FootL').textContent = savRatio > 0 ? `${savRatio}% Saved` : 'No Spread Yet';
+    $('g2FootR').textContent = `${sav.planned_count} schedules`;
+
+    const loadPct = sav.total_planned_kwh > 0 ? Math.min(100, Math.max(20, Math.round(sav.total_planned_kwh * 30))) : 10;
+    renderSegmentedGauge('gaugeSvg3', loadPct, 'var(--consumption)');
+    $('g3Val').textContent = Number(sav.total_planned_kwh).toFixed(2) + ' kWh';
+    const nextSched = s.upcoming_schedule;
+    $('g3FootL').textContent = nextSched ? `Next: ${nextSched.appliance}` : 'Next: None';
+    $('g3FootR').textContent = 'Cost: ' + fmtMoney(sav.total_estimated_cost);
+
+    const minRate = ACTIVE_TARIFFS.length ? Math.min(...ACTIVE_TARIFFS.map(x => Number(x.rate_per_kwh || 0))) : 0;
+    renderSegmentedGauge('gaugeSvg4', 76, 'var(--battery)');
+    $('g4Val').textContent = minRate ? fmtMoney(minRate) : '₹--';
+    $('g4FootL').textContent = 'Lowest Slot';
+    $('g4FootR').textContent = prof.supplier_code || '';
+
+    renderSegmentedGauge('gaugeSvg5', online ? (relayOn ? 90 : 50) : 15, online ? 'var(--grid)' : 'var(--critical)');
+    $('g5Val').textContent = relayOn ? `${activeApps.length || 1} ON` : 'OFF';
+    $('g5Val').style.color = online ? (relayOn ? 'var(--grid)' : 'var(--text)') : 'var(--critical)';
+    $('g5Lbl').textContent = online ? (activeApps.join(', ') || 'All Idle') : 'Disconnected';
+    $('g5FootL').textContent = online ? (relayOn ? '● Multi-Relay Active' : '● Standby') : '▲ Offline';
+    $('g5FootL').className = online ? 'trend-pos' : 'trend-crit';
+    $('g5FootR').textContent = dev.last_seen ? dev.last_seen.slice(11, 19) : 'No ping';
+
+    const hMult = CURRENT_HORIZON === '7d' ? 7 : (CURRENT_HORIZON === '30d' ? 30 : 1);
+    $('dbPlanCost').textContent = fmtMoney(sav.total_estimated_cost * hMult);
+    $('dbPeakCost').textContent = fmtMoney(sav.total_peak_cost * hMult);
+    $('dbSavedVal').textContent = fmtMoney(sav.total_estimated_savings * hMult);
+    $('dbPlanCount').textContent = String(sav.planned_count);
+    $('dbSavingsRatio').textContent = savRatio + '%';
+    renderSegmentedBar('savSegBar', savRatio, 'var(--grid)');
+
+    $('devOnlineStatus').textContent = online ? 'Controller Online' : 'Controller Offline';
+    $('devRelayBadge').textContent = relayOn ? `RELAY: ON (${activeApps.length})` : 'RELAY: OFF';
+    $('devRelayBadge').className = 'badge-pill ' + (relayOn ? 'badge-good' : 'badge-info');
+    $('devLastSeen').textContent = 'Last seen: ' + (dev.last_seen || 'Never');
+    $('devMsg').textContent = dev.last_message || 'Idle';
+    const manualMode = dev.manual_mode || 'AUTO';
+    if ($('manualModeBadge')) {
+      $('manualModeBadge').textContent = manualMode === 'FORCE_OFF' ? 'FORCE OFF ACTIVE' : 'AUTO';
+      $('manualModeBadge').className = 'badge-pill ' + (manualMode === 'FORCE_OFF' ? 'badge-rel' : 'badge-info');
+    }
+    $('devActiveApp').textContent = activeApps.length ? activeApps.join(', ') : 'None';
+
+    renderScheduleList('activeSchedulesBox', ACTIVE_SCHEDULES, 'No appliance running right now.', 'badge-good', 'RUNNING', false);
+    renderScheduleList('plannedSchedulesBox', PLANNED_SCHEDULES, 'No planned schedules in queue.', 'badge-info', 'PLANNED', true);
+    renderScheduleList('historyScheduleBox', s.schedule_history || [], 'No completed schedules yet.', 'badge-rel', 'DONE', false);
+
+    renderApplianceStages(ACTIVE_SCHEDULES, PLANNED_SCHEDULES, relayOn, s.channels || []);
+    renderImpulses(s, prof, sav);
+    drawScheduleTariffChart();
+  } catch (err) {
+    $('healthDot').style.background = 'var(--critical)';
+    $('healthTitle').textContent = 'Backend Unreachable';
+    $('healthTitle').style.color = 'var(--critical)';
+    $('healthSub').textContent = err.message;
+    $('dbHealthText').textContent = 'Error';
+  }
+}
+
+async function submitSchedule() {
+  const btn = $('createSchedBtn');
+  const msg = $('scheduleStatusMsg');
+  btn.disabled = true;
+  btn.textContent = 'FINDING CHEAPEST SLOT...';
+  msg.className = 'status-msg';
+  msg.textContent = '';
+
+  try {
+    const res = await fetch('/api/schedule', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        appliance: $('appNameInput').value.trim(),
+        channel_id: $('channelSelect') ? Number($('channelSelect').value) : null,
+        power_w: Number($('powerInput').value),
+        duration_hours: Number($('durationInput').value),
+        deadline_hours: Number($('deadlineInput').value),
+        prevent_overlap: Boolean($('preventOverlapCheck')?.checked)
+      })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Could not create schedule');
+    const winText = formatWindowRange(d.start_at, d.end_at);
+    msg.textContent =
+      `Scheduled "${d.appliance}" on ${d.channel_label || 'Channel'} (${d.channel_pin || ''})\n` +
+      `Window: ${winText}\n` +
+      `Energy: ${Number(d.estimated_kwh).toFixed(3)} kWh\n` +
+      `Est. Cost: ${fmtMoney(d.estimated_cost)} (Peak equiv: ${fmtMoney(d.peak_estimated_cost)} · Saved: ${fmtMoney(d.estimated_savings)})`;
+    await pollStatus();
+  } catch (err) {
+    msg.className = 'status-msg err';
+    msg.textContent = 'Error: ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'FIND CHEAPEST SLOT →';
+  }
+}
+
+async function cancelSchedule(id) {
+  try {
+    const res = await fetch(`/api/schedule/${id}`, { method: 'DELETE' });
+    if (res.ok) await pollStatus();
+  } catch {}
+}
+
+async function setDeviceOverride(mode, channelKey = 'ALL') {
+  const msg = $('manualOverrideMsg');
+  msg.className = 'status-msg';
+  msg.textContent = `Sending ${mode} to ${channelKey}...`;
+  try {
+    const res = await fetch('/api/device/override', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ mode, channel_key: channelKey })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not update device mode');
+    msg.textContent = data.message || 'Override applied.';
+    await pollStatus();
+  } catch (err) {
+    msg.className = 'status-msg err';
+    msg.textContent = 'Control error: ' + err.message;
+  }
+}
+
+async function saveChannelConfig() {
+  const msg = $('manualOverrideMsg');
+  try {
+    const res = await fetch('/api/channels', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        channel_key: $('cfgChKey').value,
+        pin_name: $('cfgChPin').value.trim(),
+        label: $('cfgChLabel').value.trim(),
+        rated_power_w: Number($('cfgChPower').value)
+      })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Channel update failed');
+    msg.className = 'status-msg';
+    msg.textContent = `Saved ${d.label} -> ${d.pin_name} (${d.rated_power_w}W)`;
+    await pollStatus();
+  } catch (err) {
+    msg.className = 'status-msg err';
+    msg.textContent = 'Channel error: ' + err.message;
+  }
+}
+
+async function syncSimulatorTick() {
+  const mode = $('simModeSelect') ? $('simModeSelect').value : 'auto';
+  try {
+    const res = await fetch('/api/simulator/tick', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ mode })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Simulator tick failed');
+    if ($('simStatusMsg')) {
+      const apps = (d.active_appliances || []).join(', ');
+      $('simStatusMsg').className = 'status-msg';
+      $('simStatusMsg').textContent = `Ping OK (${d.server_time.slice(11, 19)}) · Relay: ${d.relay_on ? 'ON' : 'OFF'}${apps ? ' · ' + apps : ''}`;
+    }
+    await pollStatus();
+  } catch (err) {
+    if ($('simStatusMsg')) {
+      $('simStatusMsg').className = 'status-msg err';
+      $('simStatusMsg').textContent = 'Simulator error: ' + err.message;
+    }
+  }
+}
+
+function toggleVirtualEsp() {
+  SIM_RUNNING = !SIM_RUNNING;
+  const btn = $('simToggleBtn');
+  const badge = $('simStateBadge');
+  if (SIM_RUNNING) {
+    btn.textContent = 'STOP VIRTUAL ESP8266';
+    badge.textContent = 'RUNNING (3s)';
+    badge.style.color = 'var(--grid)';
+    syncSimulatorTick();
+    SIM_TIMER = setInterval(syncSimulatorTick, 3000);
+  } else {
+    btn.textContent = 'START VIRTUAL ESP8266';
+    badge.textContent = 'STOPPED';
+    badge.style.color = 'var(--muted)';
+    if (SIM_TIMER) clearInterval(SIM_TIMER);
+    SIM_TIMER = null;
+    if ($('simStatusMsg')) {
+      $('simStatusMsg').className = 'status-msg';
+      $('simStatusMsg').textContent = 'Simulator stopped — device will go Offline after ~15s timeout.';
+    }
+  }
+}
+
+async function resetDemoSchedules() {
+  const out = $('resetMsg');
+  try {
+    const res = await fetch('/api/demo/reset', {method: 'POST'});
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Reset failed');
+    out.className = 'status-msg';
+    out.textContent = 'Schedules, channel overrides & demo clock reset.';
+    await pollStatus();
+  } catch (err) {
+    out.className = 'status-msg err';
+    out.textContent = 'Reset failed: ' + err.message;
+  }
+}
+
+$('userNameInput').value = DISPLAY_NAME;
+renderAppliancePicker();
+renderApplianceStages([], [], false, []);
+updateGreeting();
+attachChartHover();
+initProvidersAndProfile().then(() => {
+  loadTariffRows().then(() => {
+    updateLiveCalculator();
+    pollStatus();
+  });
+});
+setInterval(pollStatus, 1000);
+</script>
+</body>
+</html>
